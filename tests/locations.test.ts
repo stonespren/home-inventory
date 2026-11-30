@@ -49,20 +49,20 @@ describe('location index', () => {
 })
 
 describe('QR links', () => {
-  const origins = ['https://inventory.home.lan']
+  const origins = ['https://inventory.example.com']
   it('recognises location and item labels', () => {
-    expect(parseAppLink('https://inventory.home.lan/l/redbin0000', origins)).toEqual({
+    expect(parseAppLink('https://inventory.example.com/l/redbin0000', origins)).toEqual({
       kind: 'location',
       id: 'redbin0000',
     })
-    expect(parseAppLink('https://inventory.home.lan/i/abcdefghjk', origins)).toEqual({
+    expect(parseAppLink('https://inventory.example.com/i/abcdefghjk', origins)).toEqual({
       kind: 'item',
       id: 'abcdefghjk',
     })
   })
   it('ignores other sites and other pages', () => {
     expect(parseAppLink('https://evil.example/l/redbin0000', origins)).toBeNull()
-    expect(parseAppLink('https://inventory.home.lan/settings', origins)).toBeNull()
+    expect(parseAppLink('https://inventory.example.com/settings', origins)).toBeNull()
     expect(parseAppLink('4006381333931', origins)).toBeNull()
   })
 })

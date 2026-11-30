@@ -16,11 +16,12 @@ const themeScript = `(() => {
 
 export const Route = createRootRoute({
   beforeLoad: async () => ({ status: await getAppStatus() }),
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { title: 'Home Inventory' },
+      { title: match.context.status.appName },
+      { name: 'apple-mobile-web-app-title', content: match.context.status.appName },
       {
         name: 'description',
         content: 'Where everything in the house is, and how much of it there is.',

@@ -4,7 +4,7 @@ import { count } from 'drizzle-orm'
 import { getSessionUser, type SessionUser } from '~/server/auth'
 import { user as userTable } from '~/server/db/auth-schema'
 import { db } from '~/server/db/client'
-import { env } from '~/server/env'
+import { allowedOrigins, env } from '~/server/env'
 
 export type AppStatus = {
   user: SessionUser | null
@@ -12,6 +12,11 @@ export type AppStatus = {
   needsSetup: boolean
   /** Public base URL that QR labels point at. */
   appUrl: string
+  /** Every origin this install is reached on (for recognising scanned labels). */
+  appOrigins: string[]
+  appName: string
+  /** ISO 4217 code for purchase prices. */
+  currency: string
 }
 
 export const getAppStatus = createServerFn({ method: 'GET' }).handler(
@@ -22,6 +27,14 @@ export const getAppStatus = createServerFn({ method: 'GET' }).handler(
       const [row] = await db().select({ n: count() }).from(userTable)
       needsSetup = (row?.n ?? 0) === 0
     }
-    return { user, needsSetup, appUrl: env().APP_URL.replace(/\/$/, '') }
+    const e = env()
+    return {
+      user,
+      needsSetup,
+      appUrl: e.APP_URL,
+      appOrigins: allowedOrigins(e),
+      appName: e.APP_NAME,
+      currency: e.CURRENCY,
+    }
   },
 )

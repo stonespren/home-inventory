@@ -4,38 +4,42 @@ import { untrack } from 'solid-js'
 import { z } from 'zod'
 import { createForm, optionalDate, optionalMoney, optionalNumber, requiredNumber } from '~/lib/form'
 import type { LocationIndex } from '~/lib/queries'
+import { moneyInput } from '~/lib/format'
 import type { ItemRow } from '~/lib/schemas'
 import { Icon } from './Icon'
 import { LocationPicker } from './LocationPicker'
 import { FormError, TextArea, TextInput } from './ui/Field'
 
-const schema = z.object({
-  name: z.string().trim().min(1, 'Give it a name').max(200),
-  description: z.string().trim().max(5000),
-  location_id: z.string().nullable(),
-  quantity: requiredNumber({ min: 0 }),
-  unit: z.string().trim().max(40),
-  min_quantity: optionalNumber({ min: 0 }),
-  expires_on: optionalDate(),
-  barcode: z
-    .string()
-    .trim()
-    .max(64)
-    .transform((v) => v || null),
-  purchase_price_cents: optionalMoney(),
-  purchased_on: optionalDate(),
-  purchased_from: z.string().trim().max(200),
-  warranty_until: optionalDate(),
-  serial_number: z.string().trim().max(200),
-  notes: z.string().trim().max(20000),
-})
+const itemFormSchema = (currency: string) =>
+  z.object({
+    name: z.string().trim().min(1, 'Give it a name').max(200),
+    description: z.string().trim().max(5000),
+    location_id: z.string().nullable(),
+    quantity: requiredNumber({ min: 0 }),
+    unit: z.string().trim().max(40),
+    min_quantity: optionalNumber({ min: 0 }),
+    expires_on: optionalDate(),
+    barcode: z
+      .string()
+      .trim()
+      .max(64)
+      .transform((v) => v || null),
+    purchase_price_minor: optionalMoney(currency),
+    purchased_on: optionalDate(),
+    purchased_from: z.string().trim().max(200),
+    warranty_until: optionalDate(),
+    serial_number: z.string().trim().max(200),
+    notes: z.string().trim().max(20000),
+  })
 
-export type ItemFormValues = z.output<typeof schema>
+export type ItemFormValues = z.output<ReturnType<typeof itemFormSchema>>
 
 const str = (v: number | string | null | undefined) =>
   v === null || v === undefined ? '' : String(v)
 
 export function ItemForm(props: {
+  /** ISO 4217 code prices are entered in (CURRENCY). */
+  currency: string
   index: LocationIndex
   initial?: Partial<ItemRow>
   submitLabel: string
@@ -44,8 +48,9 @@ export function ItemForm(props: {
 }) {
   // Seed once: an open edit form shouldn't change under the user while they type.
   const i = untrack(() => props.initial) ?? {}
+  const currency = untrack(() => props.currency)
   const form = createForm({
-    schema,
+    schema: itemFormSchema(currency),
     defaultValues: {
       name: i.name ?? '',
       description: i.description ?? '',
@@ -55,8 +60,7 @@ export function ItemForm(props: {
       min_quantity: str(i.min_quantity),
       expires_on: i.expires_on ?? '',
       barcode: i.barcode ?? '',
-      purchase_price_cents:
-        i.purchase_price_cents == null ? '' : (i.purchase_price_cents / 100).toFixed(2),
+      purchase_price_minor: moneyInput(i.purchase_price_minor, currency),
       purchased_on: i.purchased_on ?? '',
       purchased_from: i.purchased_from ?? '',
       warranty_until: i.warranty_until ?? '',
@@ -67,7 +71,7 @@ export function ItemForm(props: {
   })
   const location = form.field('location_id')
   const hasPurchaseInfo = Boolean(
-    i.purchase_price_cents != null ||
+    i.purchase_price_minor != null ||
     i.purchased_on ||
     i.purchased_from ||
     i.warranty_until ||
@@ -120,10 +124,11 @@ export function ItemForm(props: {
         <Collapsible.Content class="space-y-4 px-4 pb-4">
           <div class="grid grid-cols-2 gap-3">
             <TextInput
-              field={form.field('purchase_price_cents')}
+              field={form.field('purchase_price_minor')}
               label="Price"
               inputmode="decimal"
-              placeholder="0.00"
+              placeholder={moneyInput(0, currency)}
+              suffix={currency}
             />
             <TextInput field={form.field('purchased_on')} label="Bought on" type="date" />
           </div>

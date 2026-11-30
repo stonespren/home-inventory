@@ -4,12 +4,13 @@ import { AuthCard } from '~/components/AuthCard'
 import { FormError, TextInput } from '~/components/ui/Field'
 import { createFirstAdmin } from '~/functions/users'
 import { createForm } from '~/lib/form'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/setup')({
   beforeLoad: ({ context }) => {
     if (!context.status.needsSetup) throw redirect({ to: '/' })
   },
-  head: () => ({ meta: [{ title: 'Set up · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Set up'),
   component: SetupPage,
 })
 
@@ -34,7 +35,10 @@ function SetupPage() {
   })
 
   return (
-    <AuthCard title="Create the admin account" subtitle="Welcome to Home Inventory">
+    <AuthCard
+      title="Create the admin account"
+      subtitle={`Welcome to ${Route.useRouteContext()().status.appName}`}
+    >
       <form class="space-y-4" onSubmit={(e) => form.submit(e)} novalidate>
         <p class="text-sm text-muted">
           This first account can invite the rest of the household from Settings.

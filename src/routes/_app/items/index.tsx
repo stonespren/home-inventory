@@ -8,6 +8,7 @@ import { EmptyState, Page, PageHeader } from '~/components/PageHeader'
 import { TAG_STYLES } from '~/components/Tags'
 import { daysUntil, isLowStock, pluralize } from '~/lib/format'
 import { useItems, useLocationIndex, usePhotoIndex, useTagIndex } from '~/lib/queries'
+import { title } from '~/lib/title'
 
 const FILTERS = ['all', 'low', 'expiring'] as const
 
@@ -17,7 +18,7 @@ export const Route = createFileRoute('/_app/items/')({
     tag: z.string().optional().catch(undefined),
     filter: z.enum(FILTERS).optional().catch(undefined),
   }),
-  head: () => ({ meta: [{ title: 'Items · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Items'),
   component: ItemsPage,
 })
 

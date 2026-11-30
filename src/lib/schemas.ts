@@ -32,7 +32,7 @@ export type ItemRow = {
   min_quantity: number | null
   expires_on: string | null
   barcode: string | null
-  purchase_price_cents: number | null
+  purchase_price_minor: number | null
   purchased_on: string | null
   purchased_from: string
   warranty_until: string | null
@@ -116,7 +116,7 @@ const itemFields = z.object({
   barcode: trimmed(64)
     .transform((v) => v || null)
     .nullable(),
-  purchase_price_cents: z.number().int().min(0).max(2_000_000_000).nullable(),
+  purchase_price_minor: z.number().int().min(0).max(2_000_000_000).nullable(),
   purchased_on: optionalDate,
   purchased_from: trimmed(200),
   warranty_until: optionalDate,
@@ -132,7 +132,7 @@ export const itemInput = itemFields.extend({
   min_quantity: itemFields.shape.min_quantity.default(null),
   expires_on: optionalDate.default(null),
   barcode: itemFields.shape.barcode.default(null),
-  purchase_price_cents: itemFields.shape.purchase_price_cents.default(null),
+  purchase_price_minor: itemFields.shape.purchase_price_minor.default(null),
   purchased_on: optionalDate.default(null),
   purchased_from: itemFields.shape.purchased_from.default(''),
   warranty_until: optionalDate.default(null),

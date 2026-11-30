@@ -5,9 +5,10 @@ import { NotFound } from '~/components/NotFound'
 import { Page, PageHeader } from '~/components/PageHeader'
 import { db } from '~/lib/collections'
 import { useLocationIndex } from '~/lib/queries'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/_app/l/$id/edit')({
-  head: () => ({ meta: [{ title: 'Edit place · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Edit place'),
   component: EditLocationPage,
 })
 

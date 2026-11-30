@@ -7,6 +7,7 @@
 import { FieldApi, FormApi } from '@tanstack/form-core'
 import { type Accessor, createMemo, createSignal, from, onSettled } from 'solid-js'
 import { z } from 'zod'
+import { currencyDigits, parseDecimal } from './format'
 
 type AnyFormApi = FormApi<any, any, any, any, any, any, any, any, any, any, any, any>
 type AnyFieldApi = FieldApi<
@@ -143,28 +144,34 @@ export function createForm<
 // Helpers for string-backed inputs
 // ---------------------------------------------------------------------------
 
-/** '' -> null, '12.5' -> 12.5; rejects non-numbers. */
+/** '' -> null, '12.5' or '12,5' -> 12.5; rejects non-numbers. */
 export const optionalNumber = (opts: { min?: number; integer?: boolean } = {}) =>
   z
     .string()
     .trim()
-    .refine((v) => v === '' || Number.isFinite(Number(v)), 'Enter a number')
+    .refine((v) => v === '' || Number.isFinite(parseDecimal(v)), 'Enter a number')
     .refine(
-      (v) => v === '' || opts.min === undefined || Number(v) >= opts.min,
+      (v) => v === '' || opts.min === undefined || parseDecimal(v) >= opts.min,
       `Must be at least ${opts.min}`,
     )
-    .refine((v) => v === '' || !opts.integer || Number.isInteger(Number(v)), 'Enter a whole number')
-    .transform((v) => (v === '' ? null : Number(v)))
+    .refine(
+      (v) => v === '' || !opts.integer || Number.isInteger(parseDecimal(v)),
+      'Enter a whole number',
+    )
+    .transform((v) => (v === '' ? null : parseDecimal(v)))
 
-/** Required number from a string input. */
+/** Required number from a string input ('2.5' or '2,5'). */
 export const requiredNumber = (opts: { min?: number } = {}) =>
   z
     .string()
     .trim()
     .min(1, 'Required')
-    .refine((v) => Number.isFinite(Number(v)), 'Enter a number')
-    .refine((v) => opts.min === undefined || Number(v) >= opts.min, `Must be at least ${opts.min}`)
-    .transform(Number)
+    .refine((v) => Number.isFinite(parseDecimal(v)), 'Enter a number')
+    .refine(
+      (v) => opts.min === undefined || parseDecimal(v) >= opts.min,
+      `Must be at least ${opts.min}`,
+    )
+    .transform((v) => parseDecimal(v))
 
 /** '' -> null, otherwise an ISO date (yyyy-mm-dd, what <input type=date> produces). */
 export const optionalDate = () =>
@@ -173,13 +180,16 @@ export const optionalDate = () =>
     .refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Enter a date')
     .transform((v) => (v === '' ? null : v))
 
-/** '12.34' (dollars) -> 1234 (cents); '' -> null. */
-export const optionalMoney = () =>
-  z
+/**
+ * A price in `currency` -> integer minor units ('12.99' EUR -> 1299,
+ * '1.500' JPY -> 1500); '' -> null. Symbols and either decimal mark are fine.
+ */
+export const optionalMoney = (currency: string) => {
+  const digits = currencyDigits(currency)
+  const example = digits ? `12${'.'.padEnd(digits + 1, '9')}` : '1200'
+  return z
     .string()
     .trim()
-    .refine(
-      (v) => v === '' || /^\d+(\.\d{1,2})?$/.test(v.replace(/[$,]/g, '')),
-      'Enter an amount like 12.99',
-    )
-    .transform((v) => (v === '' ? null : Math.round(Number(v.replace(/[$,]/g, '')) * 100)))
+    .refine((v) => v === '' || parseDecimal(v, digits) >= 0, `Enter an amount like ${example}`)
+    .transform((v) => (v === '' ? null : Math.round(parseDecimal(v, digits) * 10 ** digits)))
+}

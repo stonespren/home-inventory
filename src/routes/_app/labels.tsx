@@ -6,13 +6,14 @@ import { Icon } from '~/components/Icon'
 import { EmptyState, Page, PageHeader } from '~/components/PageHeader'
 import { QrCode } from '~/components/QrCode'
 import { useItems, useLocationIndex } from '~/lib/queries'
+import { title } from '~/lib/title'
 
 const idList = z.string().optional().catch(undefined)
 const split = (v: string | undefined) => (v ? v.split(',').filter(Boolean) : [])
 
 export const Route = createFileRoute('/_app/labels')({
   validateSearch: z.object({ l: idList, i: idList }),
-  head: () => ({ meta: [{ title: 'Labels · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Labels'),
   component: LabelsPage,
 })
 
@@ -20,13 +21,13 @@ type Label = { kind: 'location' | 'item'; id: string; name: string; context: str
 
 const SIZES = {
   small: {
-    label: 'Small (2 × 1 in)',
+    label: 'Small',
     grid: 'grid-cols-2 sm:grid-cols-3 print:grid-cols-4',
     qr: 'w-16',
     text: 'text-xs',
   },
   large: {
-    label: 'Large (4 × 2 in)',
+    label: 'Large',
     grid: 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2',
     qr: 'w-28',
     text: 'text-base',

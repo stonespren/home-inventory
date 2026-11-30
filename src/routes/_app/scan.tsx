@@ -6,9 +6,10 @@ import { ItemList } from '~/components/ItemList'
 import { Page, PageHeader, Section } from '~/components/PageHeader'
 import { useItems, useLocationIndex, usePhotoIndex } from '~/lib/queries'
 import { createDetector, type Detected, parseAppLink } from '~/lib/scanner'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/_app/scan')({
-  head: () => ({ meta: [{ title: 'Scan · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Scan'),
   component: ScanPage,
 })
 
@@ -41,7 +42,7 @@ function ScanPage() {
   const handle = (value: string) => {
     paused = true
     setProblem('')
-    const link = parseAppLink(value, [window.location.origin, new URL(context().appUrl).origin])
+    const link = parseAppLink(value, [window.location.origin, ...context().appOrigins])
     if (link) {
       void navigate(
         link.kind === 'location'

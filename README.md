@@ -23,17 +23,28 @@ curl -O https://raw.githubusercontent.com/stonespren/home-inventory/main/docker-
 curl -o .env https://raw.githubusercontent.com/stonespren/home-inventory/main/.env.example
 ```
 
-Edit `.env`:
+Edit `.env`. Four values are required:
 
-| Variable             |                                                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`            | The URL people (and QR labels) use, e.g. `https://inventory.home.lan`. It's baked into every printed label, so pick one that will last. |
-| `BETTER_AUTH_SECRET` | `openssl rand -base64 32`                                                                                                               |
-| `POSTGRES_PASSWORD`  | Any strong password                                                                                                                     |
-| `ELECTRIC_SECRET`    | `openssl rand -hex 32`                                                                                                                  |
-| `STORAGE_DRIVER`     | `local` (default, a Docker volume) or `s3`                                                                                              |
-| `S3_*`               | Endpoint, bucket and keys when `STORAGE_DRIVER=s3`. `S3_FORCE_PATH_STYLE=true` suits MinIO, Garage and RustFS.                          |
-| `PORT`               | Host port for the app (default `3000`)                                                                                                  |
+| Variable             |                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`            | The address of your install: your domain, e.g. `https://inventory.example.com` (or `http://192.168.1.20:3000` on a LAN). Every printed QR label links here, so pick one that will last. |
+| `BETTER_AUTH_SECRET` | `openssl rand -hex 32`                                                                                                                                                                  |
+| `ELECTRIC_SECRET`    | `openssl rand -hex 32`                                                                                                                                                                  |
+| `POSTGRES_PASSWORD`  | `openssl rand -hex 32`                                                                                                                                                                  |
+
+Optional settings:
+
+| Variable                                 | Default                                        |                                                                                                                                              |
+| ---------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_NAME`                               | `Home Inventory`                               | Shown in the app, page titles and on the home-screen icon, e.g. `Smith Family Inventory`.                                                    |
+| `CURRENCY`                               | `USD`                                          | ISO 4217 code for purchase prices (`EUR`, `GBP`, `JPY`…). Prices are stored in its smallest unit, so set it before entering prices.          |
+| `TRUSTED_ORIGINS`                        | none                                           | Other addresses the app is opened on (comma-separated). Sign-in only works from `APP_URL` and these.                                         |
+| `PORT` / `BIND_ADDRESS`                  | `3000` / `0.0.0.0`                             | Where the app container listens on the host. Use `BIND_ADDRESS=127.0.0.1` if your reverse proxy is on the same machine.                      |
+| `STORAGE_DRIVER`                         | `local`                                        | `local` keeps photos on a Docker volume; `s3` uses any S3-compatible service (AWS S3, R2, B2, MinIO, Garage, RustFS) configured with `S3_*`. |
+| `APP_IMAGE` / `APP_VERSION`              | `ghcr.io/stonespren/home-inventory` / `latest` | Image to run, e.g. your fork's image or a pinned version.                                                                                    |
+| `IP_ADDRESS_HEADERS` / `TRUSTED_PROXIES` | `x-forwarded-for,x-real-ip` / none             | How sign-in rate limiting finds the visitor's IP behind your proxy.                                                                          |
+
+Dates and numbers are formatted in each viewer's browser language. Number fields accept either `2.5` or `2,5`.
 
 Then start it, and open `APP_URL` to create the admin account:
 
@@ -49,20 +60,24 @@ docker compose pull && docker compose up -d
 
 ### Put it behind HTTPS
 
-Use your existing reverse proxy (Caddy, Traefik, nginx…) with a TLS certificate. Two things depend on it:
+Point your domain at the server and use your reverse proxy (Caddy, Traefik, nginx…) with a TLS certificate. Two things depend on it:
 
 - **Phone cameras only work on HTTPS pages**, so the in-app scanner needs it. (Scanning labels with the phone's own camera app works either way.)
 - **Live sync holds 5 long-lived requests.** Over HTTP/1.1, browsers allow about 6 connections per site, so the app can stall. HTTPS with HTTP/2 avoids that.
 
-Caddy example:
+Caddy example (with `BIND_ADDRESS=127.0.0.1` and `APP_URL=https://inventory.example.com`):
 
 ```
-inventory.home.lan {
-	reverse_proxy localhost:3000
+inventory.example.com {
+	reverse_proxy 127.0.0.1:3000
 }
 ```
 
-The proxy should set `X-Forwarded-For` (all of the above do). Sign-in rate limiting uses it to tell clients apart. If you chain proxies, set `TRUSTED_PROXIES` (see `.env.example`).
+The proxy should set `X-Forwarded-For` (all of the above do). Sign-in rate limiting uses it to tell clients apart. If you chain proxies, set `TRUSTED_PROXIES`.
+
+### Changing the address later
+
+Printed labels contain the full address, so changing `APP_URL` would break the labels already printed. If you must move, keep the old address working (for example a redirect at your proxy that keeps the path, from `old.example.com/*` to `new.example.com/*`) and list the old one in `TRUSTED_ORIGINS`. The in-app scanner also recognises labels from any address in `TRUSTED_ORIGINS`.
 
 ### Backups
 
@@ -106,7 +121,7 @@ STORAGE_PATH=./data/photos
 | `pnpm db:generate`            | Create a migration after changing `src/server/db/schema.ts`                                   |
 | `pnpm db:studio`              | Drizzle Studio                                                                                |
 
-CI (`.github/workflows/ci.yml`) runs all of the above. On pushes to `main` and `v*` tags, it publishes a multi-arch (amd64/arm64) image to `ghcr.io/stonespren/home-inventory`.
+CI (`.github/workflows/ci.yml`) runs all of the above. On pushes to `main` and `v*` tags, it publishes a multi-arch (amd64/arm64) image to `ghcr.io/<owner>/<repo>`, so forks publish their own image without changes. Point `APP_IMAGE` at it.
 
 ## How it fits together
 
@@ -124,7 +139,7 @@ CI (`.github/workflows/ci.yml`) runs all of the above. On pushes to `main` and `
 
 **Writes** are applied optimistically to the local collection. A server function then validates them with Zod, writes in a transaction, and returns the Postgres transaction id. The collection waits for that id to stream back before dropping the optimistic state.
 
-**Ids** are 10-character base32 strings generated in the browser, which keeps QR codes small: `https://inventory.home.lan/l/39q61rze1f`.
+**Ids** are 10-character base32 strings generated in the browser, which keeps QR codes small: `https://inventory.example.com/l/39q61rze1f`.
 
 ### Solid 2 compatibility
 

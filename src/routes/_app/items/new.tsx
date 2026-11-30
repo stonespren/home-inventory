@@ -5,6 +5,7 @@ import { Page, PageHeader } from '~/components/PageHeader'
 import { db } from '~/lib/collections'
 import { newId } from '~/lib/ids'
 import { useLocationIndex } from '~/lib/queries'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/_app/items/new')({
   validateSearch: z.object({
@@ -12,7 +13,7 @@ export const Route = createFileRoute('/_app/items/new')({
     barcode: z.string().optional().catch(undefined),
     name: z.string().optional().catch(undefined),
   }),
-  head: () => ({ meta: [{ title: 'New item · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'New item'),
   component: NewItemPage,
 })
 
@@ -27,6 +28,7 @@ function NewItemPage() {
       <PageHeader back title="New item" />
       <div class="card p-4">
         <ItemForm
+          currency={context().currency}
           index={index()}
           initial={{
             location_id: search().location ?? null,

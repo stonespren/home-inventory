@@ -5,10 +5,11 @@ import { Page, PageHeader } from '~/components/PageHeader'
 import { db } from '~/lib/collections'
 import { newId } from '~/lib/ids'
 import { useLocationIndex } from '~/lib/queries'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/_app/locations/new')({
   validateSearch: z.object({ parent: z.string().optional().catch(undefined) }),
-  head: () => ({ meta: [{ title: 'New place · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'New place'),
   component: NewLocationPage,
 })
 
