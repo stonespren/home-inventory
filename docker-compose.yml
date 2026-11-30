@@ -1,6 +1,6 @@
 # Production stack: the app, Electric (sync) and Postgres.
 #
-#   cp .env.example .env   # then fill in the secrets
+#   cp .env.example .env   # set APP_URL to your domain and fill in the secrets
 #   docker compose up -d
 #
 # Only the app is published. Put it behind your reverse proxy with HTTPS:
@@ -10,13 +10,18 @@ name: home-inventory
 
 services:
   app:
-    image: ghcr.io/stonespren/home-inventory:${APP_VERSION:-latest}
+    # Override APP_IMAGE to run your own build or fork.
+    image: ${APP_IMAGE:-ghcr.io/stonespren/home-inventory}:${APP_VERSION:-latest}
     build: .
     restart: unless-stopped
     ports:
-      - '${PORT:-3000}:3000'
+      # Use BIND_ADDRESS=127.0.0.1 when the reverse proxy runs on the same host.
+      - '${BIND_ADDRESS:-0.0.0.0}:${PORT:-3000}:3000'
     environment:
-      APP_URL: ${APP_URL:?Set APP_URL in .env}
+      APP_URL: ${APP_URL:?Set APP_URL in .env to the address people will use, e.g. https://inventory.example.com}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+      APP_NAME: ${APP_NAME:-Home Inventory}
+      CURRENCY: ${CURRENCY:-USD}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
       DATABASE_URL: postgresql://inventory:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/inventory
       ELECTRIC_URL: http://electric:3000

@@ -19,6 +19,8 @@ Self-hosted household inventory. See README.md for features, deployment and layo
 - Patch schemas are built from default-free shapes (`*Fields.partial()`). Never derive them from schemas that have `.default()`: Zod applies defaults to missing keys, which would overwrite columns.
 - Server-only modules import `@tanstack/solid-start/server-only`. Pages under `src/routes/_app` are `ssr: false`, since collections only exist in the browser.
 - QR labels encode `${APP_URL}/l/:id` (places) and `${APP_URL}/i/:id` (items). Don't change these paths: printed labels depend on them.
+- Nothing is specific to one install. Deployment settings come from env (`src/server/env.ts`: `APP_URL`, `APP_NAME`, `CURRENCY`, `TRUSTED_ORIGINS`, …) and reach the UI through `getAppStatus` → route context. Page titles use `title(match.context, 'Page')` from `src/lib/title.ts`. Never hard-code a domain, name, currency or unit.
+- Prices are integers in the currency's minor unit (`purchase_price_minor`); use `formatMoney`/`moneyInput`/`optionalMoney` with the configured currency. Number inputs go through `parseDecimal` (accepts `2.5` and `2,5`).
 
 ## Commands
 

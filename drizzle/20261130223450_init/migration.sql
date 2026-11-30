@@ -15,7 +15,7 @@ CREATE TABLE "items" (
 	"min_quantity" double precision,
 	"expires_on" date,
 	"barcode" text,
-	"purchase_price_cents" integer,
+	"purchase_price_minor" integer,
 	"purchased_on" date,
 	"purchased_from" text DEFAULT '' NOT NULL,
 	"warranty_until" date,

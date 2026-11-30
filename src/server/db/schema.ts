@@ -52,7 +52,7 @@ export const items = pgTable(
     min_quantity: doublePrecision(),
     expires_on: date({ mode: 'string' }),
     barcode: text(),
-    purchase_price_cents: integer(),
+    purchase_price_minor: integer(),
     purchased_on: date({ mode: 'string' }),
     purchased_from: text().notNull().default(''),
     warranty_until: date({ mode: 'string' }),

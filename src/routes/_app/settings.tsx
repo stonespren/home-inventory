@@ -23,9 +23,10 @@ import { createForm } from '~/lib/form'
 import { useTagIndex } from '~/lib/queries'
 import { TAG_COLORS, type TagRow } from '~/lib/schemas'
 import { applyTheme, getThemePreference, type ThemePreference, watchSystemTheme } from '~/lib/theme'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/_app/settings')({
-  head: () => ({ meta: [{ title: 'Settings · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Settings'),
   component: SettingsPage,
 })
 

@@ -23,10 +23,18 @@ import { ConfirmDialog, Dialog } from '~/components/ui/Dialog'
 import { ActionMenu } from '~/components/ui/Menu'
 import { reportFailure, toast } from '~/components/ui/toast'
 import { db } from '~/lib/collections'
+import { title } from '~/lib/title'
 import { pluralize } from '~/lib/format'
 import { photoUrl, useItems, useLocationIndex, usePhotoIndex, useTagIndex } from '~/lib/queries'
 
 export const Route = createFileRoute('/_app/l/$id/')({
+  // Runs in the browser (the _app layout is ssr: false); the collection is
+  // usually synced already, so this resolves immediately.
+  loader: async ({ params }) => {
+    await db().locations.preload()
+    return { name: db().locations.get(params.id)?.name }
+  },
+  head: ({ match, loaderData }) => title(match.context, loaderData?.name),
   component: LocationPage,
 })
 
@@ -45,6 +53,7 @@ function LocationPage() {
   const [confirmDelete, setConfirmDelete] = createSignal(false)
 
   const id = () => params().id
+
   const location = () => index().byId.get(id())
   const children = () => index().children.get(id()) ?? []
   const inside = createMemo(() => index().descendantIds(id()))

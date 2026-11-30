@@ -15,6 +15,7 @@ import { ConfirmDialog, Dialog } from '~/components/ui/Dialog'
 import { ActionMenu } from '~/components/ui/Menu'
 import { reportFailure } from '~/components/ui/toast'
 import { db } from '~/lib/collections'
+import { title } from '~/lib/title'
 import {
   daysUntil,
   formatDate,
@@ -26,6 +27,13 @@ import {
 import { useItems, useLocationIndex, usePhotoIndex, useTagIndex } from '~/lib/queries'
 
 export const Route = createFileRoute('/_app/i/$id/')({
+  // Runs in the browser (the _app layout is ssr: false); the collection is
+  // usually synced already, so this resolves immediately.
+  loader: async ({ params }) => {
+    await db().items.preload()
+    return { name: db().items.get(params.id)?.name }
+  },
+  head: ({ match, loaderData }) => title(match.context, loaderData?.name),
   component: ItemPage,
 })
 
@@ -43,6 +51,7 @@ function ItemPage() {
   const [confirmDelete, setConfirmDelete] = createSignal(false)
 
   const id = () => params().id
+
   const item = () => items().find((i) => i.id === id())
   const url = () => `${context().appUrl}/i/${id()}`
 
@@ -156,7 +165,10 @@ function ItemPage() {
                   value={expiry() ? `${formatDate(expiry())} (${relativeDays(expiry()!)})` : ''}
                 />
                 <Detail label="Barcode" value={it().barcode ?? ''} mono />
-                <Detail label="Price" value={formatMoney(it().purchase_price_cents)} />
+                <Detail
+                  label="Price"
+                  value={formatMoney(it().purchase_price_minor, context().currency)}
+                />
                 <Detail
                   label="Bought"
                   value={[formatDate(it().purchased_on), it().purchased_from]

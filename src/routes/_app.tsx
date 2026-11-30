@@ -12,7 +12,8 @@ export const Route = createFileRoute('/_app')({
     if (context.status.needsSetup) throw redirect({ to: '/setup' })
     const user = context.status.user
     if (!user) throw redirect({ to: '/login', search: { redirect: location.href } })
-    return { user, appUrl: context.status.appUrl }
+    const { appUrl, appOrigins, appName, currency } = context.status
+    return { user, appUrl, appOrigins, appName, currency }
   },
   component: AppLayout,
 })
@@ -34,7 +35,7 @@ function AppLayout() {
       >
         <div class="hidden items-center gap-2 px-4 py-5 md:flex">
           <img src="/icon.svg" alt="" class="size-7" />
-          <span class="font-semibold">Home Inventory</span>
+          <span class="truncate font-semibold">{Route.useRouteContext()().appName}</span>
         </div>
         <ul class="grid grid-cols-5 md:block md:space-y-1 md:px-2">
           <For each={NAV}>

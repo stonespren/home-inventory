@@ -5,6 +5,7 @@ import { FormError, TextInput } from '~/components/ui/Field'
 import { authClient } from '~/lib/auth-client'
 import { createForm } from '~/lib/form'
 import { safeRedirect } from '~/lib/redirect'
+import { title } from '~/lib/title'
 
 const searchSchema = z.object({ redirect: z.string().optional().catch(undefined) })
 
@@ -14,7 +15,7 @@ export const Route = createFileRoute('/login')({
     if (context.status.needsSetup) throw redirect({ to: '/setup' })
     if (context.status.user) throw redirect({ href: safeRedirect(search.redirect) })
   },
-  head: () => ({ meta: [{ title: 'Sign in · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Sign in'),
   component: LoginPage,
 })
 
@@ -35,7 +36,7 @@ function LoginPage() {
   })
 
   return (
-    <AuthCard title="Sign in" subtitle="Home Inventory">
+    <AuthCard title="Sign in" subtitle={Route.useRouteContext()().status.appName}>
       <form class="space-y-4" onSubmit={(e) => form.submit(e)} novalidate>
         <TextInput
           field={form.field('email')}

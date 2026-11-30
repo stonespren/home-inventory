@@ -43,4 +43,4 @@ const server = serve({
 })
 
 await server.ready()
-console.log(`Home Inventory listening on ${server.url}`)
+console.log(`${process.env.APP_NAME || 'Home Inventory'} listening on ${server.url}`)

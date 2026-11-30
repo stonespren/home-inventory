@@ -6,9 +6,10 @@ import { Thumb } from '~/components/ItemList'
 import { EmptyState, Page, PageHeader } from '~/components/PageHeader'
 import { pluralize } from '~/lib/format'
 import { photoUrl, useItems, useLocationIndex, usePhotoIndex } from '~/lib/queries'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/_app/locations/')({
-  head: () => ({ meta: [{ title: 'Places · Home Inventory' }] }),
+  head: ({ match }) => title(match.context, 'Places'),
   component: LocationsPage,
 })
 

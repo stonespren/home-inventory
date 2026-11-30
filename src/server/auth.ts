@@ -5,20 +5,14 @@ import { admin } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start/solid'
 import { db } from './db/client'
 import { account, session, user, verification } from './db/auth-schema'
-import { env } from './env'
-
-const list = (value: string) =>
-  value
-    .split(',')
-    .map((v) => v.trim().toLowerCase())
-    .filter(Boolean)
+import { allowedOrigins, env } from './env'
 
 function create() {
   const e = env()
   return betterAuth({
     baseURL: e.APP_URL,
     secret: e.BETTER_AUTH_SECRET,
-    trustedOrigins: [e.APP_URL],
+    trustedOrigins: allowedOrigins(e),
     database: drizzleAdapter(db(), {
       provider: 'pg',
       schema: { user, session, account, verification },
@@ -39,8 +33,8 @@ function create() {
       database: { generateId: () => crypto.randomUUID() },
       // Client IPs (for sign-in rate limiting) come from the reverse proxy.
       ipAddress: {
-        ipAddressHeaders: list(e.IP_ADDRESS_HEADERS),
-        trustedProxies: e.TRUSTED_PROXIES ? list(e.TRUSTED_PROXIES) : undefined,
+        ipAddressHeaders: e.IP_ADDRESS_HEADERS.map((h) => h.toLowerCase()),
+        trustedProxies: e.TRUSTED_PROXIES.length ? e.TRUSTED_PROXIES : undefined,
       },
     },
     // tanstackStartCookies must be last so it can forward Set-Cookie headers from

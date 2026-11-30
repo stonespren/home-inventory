@@ -9,9 +9,10 @@ import { QuantityStepper } from '~/components/QuantityStepper'
 import { daysUntil, formatDate, formatQuantity, isLowStock, relativeDays } from '~/lib/format'
 import { photoUrl, useItems, useLocationIndex, usePhotoIndex } from '~/lib/queries'
 import type { ItemRow } from '~/lib/schemas'
+import { title } from '~/lib/title'
 
 export const Route = createFileRoute('/_app/dashboard')({
-  head: () => ({ meta: [{ title: 'Home Inventory' }] }),
+  head: ({ match }) => title(match.context),
   component: Dashboard,
 })
 
