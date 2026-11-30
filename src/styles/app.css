@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+
+/* Dark mode follows the `dark` class on <html>, set before paint by the theme
+   script in __root.tsx (system preference unless the user picked one). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #efeee9;
+  --line: #e2e0d9;
+  --ink: #1c1b19;
+  --muted: #6b6860;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d5efeb;
+  --danger: #b42318;
+  --danger-soft: #fde4e1;
+  --warn: #a15c07;
+  --warn-soft: #fdf0d5;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --canvas: #121211;
+  --surface: #1b1b19;
+  --surface-2: #242422;
+  --line: #2f2f2c;
+  --ink: #ecebe6;
+  --muted: #a09d94;
+  --accent: #2dd4bf;
+  --accent-ink: #042f2c;
+  --accent-soft: #123b37;
+  --danger: #f97066;
+  --danger-soft: #3d1714;
+  --warn: #fbbf24;
+  --warn-soft: #3a2a0a;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium text-ink shadow-xs transition-colors select-none hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-transparent bg-accent text-accent-ink hover:bg-accent/90;
+  }
+  .btn-danger {
+    @apply border-transparent bg-danger text-white hover:bg-danger/90 dark:text-black;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent shadow-none hover:bg-surface-2;
+  }
+  .btn-icon {
+    @apply size-10 px-0;
+  }
+  .input {
+    @apply block min-h-10 w-full rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink shadow-xs placeholder:text-muted/70 focus:border-accent focus:outline-none sm:text-sm;
+  }
+  .input[aria-invalid='true'] {
+    @apply border-danger;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
