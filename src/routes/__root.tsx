@@ -27,6 +27,8 @@ export const Route = createRootRoute({
         content: 'Where everything in the house is, and how much of it there is.',
       },
       { name: 'theme-color', content: '#0f766e' },
+      { name: 'mobile-web-app-capable', content: 'yes' },
+      // Still needed for standalone mode on iOS before 16.4.
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
     ],
