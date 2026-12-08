@@ -36,8 +36,16 @@ function SettingsPage() {
   onSettled(() => watchSystemTheme())
 
   const signOut = async () => {
-    await authClient.signOut()
+    // Stop syncing while the session is still valid, so no sync request runs
+    // (and fails with 401) after it ends.
     await resetCollections()
+    try {
+      const { error } = await authClient.signOut()
+      if (error) throw new Error(error.message ?? 'Could not sign out')
+    } catch (error) {
+      reportFailure('sign out')(error)
+      return
+    }
     window.location.assign('/login')
   }
 

@@ -169,11 +169,22 @@ export function db(): Collections {
   return instance
 }
 
-/** Stop syncing and drop local data (on sign-out). */
+/**
+ * Stop syncing and drop local data (on sign-out). Live queries still on screen
+ * are ended first (`dependents: true`); plain `cleanup()` refuses while any read
+ * the collection. Never rejects: a collection that fails to clean up must not
+ * keep the user signed in.
+ */
 export async function resetCollections() {
   const current = instance
   instance = undefined
-  if (current) await Promise.all(Object.values(current).map((c) => c.cleanup()))
+  if (!current) return
+  const results = await Promise.allSettled(
+    Object.values(current).map((c) => c.cleanup({ dependents: true })),
+  )
+  for (const result of results) {
+    if (result.status === 'rejected') console.warn('Collection cleanup failed', result.reason)
+  }
 }
 
 /** Wait for a photo uploaded through /api/photos to arrive in the collection. */
