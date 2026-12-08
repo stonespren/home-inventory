@@ -27,7 +27,7 @@ COPY --from=runtime-deps /app/package.json ./package.json
 COPY --from=build /app/dist/client ./dist/client
 COPY --from=build /app/dist/server ./dist/server
 COPY drizzle ./drizzle
-COPY scripts/start.mjs scripts/migrate.mjs ./scripts/
+COPY scripts/start.mjs scripts/migrate.mjs scripts/quiet-aborts.mjs ./scripts/
 RUN mkdir -p /data/photos && chown -R node:node /data
 USER node
 VOLUME ["/data"]

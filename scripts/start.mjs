@@ -3,22 +3,9 @@ import { fileURLToPath } from 'node:url'
 import { serve } from 'srvx'
 import { staticMiddleware } from 'srvx/static'
 import { runMigrations } from './migrate.mjs'
+import { quietClientAborts } from './quiet-aborts.mjs'
 
-// TanStack Start logs the error Node raises when a client disconnects mid-request
-// ("aborted", ECONNRESET). Phones drop sync long-polls all the time (screen off,
-// tab switch), so those would flood the logs; everything else is still logged.
-const logError = console.error
-console.error = (...args) => {
-  const [error] = args
-  if (
-    args.length === 1 &&
-    error instanceof Error &&
-    error.message === 'aborted' &&
-    error.code === 'ECONNRESET'
-  )
-    return
-  logError(...args)
-}
+quietClientAborts()
 
 try {
   process.loadEnvFile?.('.env')
