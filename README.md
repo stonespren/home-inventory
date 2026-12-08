@@ -90,7 +90,7 @@ The `electric` volume is only a cache; it rebuilds itself.
 
 ## Development
 
-Requirements: Node 22+, pnpm 10, Docker.
+Requirements: Node 26+, pnpm 12, Docker.
 
 ```bash
 pnpm install

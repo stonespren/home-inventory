@@ -1,23 +1,27 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22-slim AS build
+FROM node:26-slim AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
-RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+# Node 25+ no longer bundles corepack: install the pnpm that package.json pins.
+# pnpm's install script links its platform binary; npm 11+ skips scripts of
+# global installs unless they're allowed.
+RUN npm install -g --no-audit --no-fund --allow-scripts=pnpm \
+    "$(node -p 'require("./package.json").packageManager')" && pnpm --version
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store
 COPY . .
 RUN pnpm build && node scripts/runtime-deps.mjs dist/runtime-package.json
 
 # The server bundle inlines its dependencies; only native/Node-only packages
 # (see scripts/runtime-deps.mjs) are installed for the runtime image.
-FROM node:22-slim AS runtime-deps
+FROM node:26-slim AS runtime-deps
 WORKDIR /app
 COPY --from=build /app/dist/runtime-package.json ./package.json
 RUN --mount=type=cache,target=/root/.npm npm install --omit=dev --no-audit --no-fund
 
-FROM node:22-slim AS runtime
+FROM node:26-slim AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
     STORAGE_PATH=/data/photos
