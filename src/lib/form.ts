@@ -5,7 +5,7 @@
 // directly. Field values are kept as strings/booleans (what inputs produce);
 // the Zod schema validates them and converts to typed output on submit.
 import { FieldApi, FormApi } from '@tanstack/form-core'
-import { type Accessor, createMemo, createSignal, from, onSettled } from 'solid-js'
+import { type Accessor, createSignal, onSettled } from 'solid-js'
 import { z } from 'zod'
 import { currencyDigits, parseDecimal } from './format'
 
@@ -88,20 +88,24 @@ export function createForm<
     },
   })
 
-  const state = createMemo(() =>
-    from<typeof api.state>((next) => {
-      next(api.state)
-      const sub = api.store.subscribe(() => next(api.state))
-      return () => sub.unsubscribe()
-    }),
-  ) as unknown as Accessor<typeof api.state>
+  // A plain signal written straight from the store subscription, so a keystroke's
+  // new value is readable in the same flush as the input event. (A memo over
+  // `from()` delivered it one flush late; Kobalte's TextField then wrote the stale
+  // value back into the input and called setSelectionRange, which throws on
+  // type="email" and type="date" inputs.) Field mounts update the store during the
+  // component body, hence ownedWrite.
+  const [state, setState] = createSignal(api.state, { ownedWrite: true })
+  const subscription = api.store.subscribe(() => setState(api.state))
 
   const fields = new Map<string, FieldBinding<any>>()
   const fieldApis: AnyFieldApi[] = []
 
   onSettled(() => {
     const cleanups = [api.mount(), ...fieldApis.map((f) => f.mount())]
-    return () => cleanups.forEach((fn) => fn())
+    return () => {
+      cleanups.forEach((fn) => fn())
+      subscription.unsubscribe()
+    }
   })
 
   const field = <K extends keyof TValues & string>(name: K): FieldBinding<TValues[K]> => {
